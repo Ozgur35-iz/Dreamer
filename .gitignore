@@ -1,0 +1,30 @@
+# Internal project planning
+/planning/
+
+# Local environment and deployment settings
+.env
+.env.*
+!.env.example
+/.vercel/
+
+# Dependencies and framework output
+node_modules/
+/.next/
+/out/
+/next-env.d.ts
+*.tsbuildinfo
+/.eslintcache
+
+# Supabase CLI state
+/supabase/.branches/
+/supabase/.temp/
+
+# Test output
+/coverage/
+/playwright-report/
+/playwright/.cache/
+/playwright/.auth/
+/test-results/
+
+# Local logs
+*.log
