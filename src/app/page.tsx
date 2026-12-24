@@ -6,7 +6,8 @@ export default function Home() {
           Dreamer
         </h1>
         <p className="mx-auto mt-5 max-w-md text-lg leading-relaxed text-stone-600">
-          Learn a hobby at your own pace with a roadmap and clear practice steps.
+          Learn a hobby at your own pace with a roadmap and clear practice
+          steps.
         </p>
       </div>
     </main>
