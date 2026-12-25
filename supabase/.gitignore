@@ -1,6 +1,7 @@
 # Supabase
 .branches
 .temp
+/seed.private.sql
 
 # dotenvx
 .env.keys
