@@ -18,4 +18,4 @@ Run `git check-ignore supabase/seed.private.sql` to confirm Git ignores the file
 
 ## Learner hobby deletion
 
-Hard-deleting a learner hobby selection permanently removes its assessment history, skill completions, and session progress. Normal hobby switching and temporary deselection must preserve the selection row and its records.
+Hard-deleting a learner hobby selection permanently removes its assessment history, skill completions, session progress, and journal entries. Normal hobby switching and temporary deselection must preserve the selection row and its records.
