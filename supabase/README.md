@@ -15,3 +15,7 @@ Run `git check-ignore supabase/seed.private.sql` to confirm Git ignores the file
 1. Start Docker and run `npx supabase start`. The Dreamer API uses port `55421`, PostgreSQL uses `55422`, Studio uses `55423`, and Mailpit uses `55424`.
 2. Run `npx supabase db reset --local` against the disposable local database. This deletes its current contents, applies the migrations, and loads `seed.sql` followed by `seed.private.sql`.
 3. Run `npx supabase test db --local` to verify the seed, constraints, and client access restrictions.
+
+## Learner hobby deletion
+
+Hard-deleting a learner hobby selection permanently removes its assessment history, skill completions, and session progress. Normal hobby switching and temporary deselection must preserve the selection row and its records.
