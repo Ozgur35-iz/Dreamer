@@ -19,3 +19,11 @@ Run `git check-ignore supabase/seed.private.sql` to confirm Git ignores the file
 ## Learner hobby deletion
 
 Hard-deleting a learner hobby selection permanently removes its assessment history, skill completions, session progress, and journal entries. Normal hobby switching and temporary deselection must preserve the selection row and its records.
+
+## Local email authentication
+
+To apply changes to Auth settings or email templates on an existing local stack, run `npx supabase stop` followed by `npx supabase start`. Use the default data-preserving stop. Configure the two variables from `.env.example` with the local API URL (`http://127.0.0.1:55421`) and publishable key. The app origin for email links is `http://127.0.0.1:3000` and Mailpit is at `http://127.0.0.1:55424`.
+
+For the browser integration test, export the two Supabase variables and `DREAMER_AUTH_E2E=1` in the shell, then run `npm run test:e2e -- tests/e2e/auth.spec.ts` with port `3000` free. The test uses a unique synthetic learner and keeps existing database and inbox data.
+
+For a hosted project, configure its HTTPS Site URL, enable email confirmation, set the minimum password length to `12`, and configure SMTP. Keep the phone provider disabled and turn on its confirmation setting for duplicate-email obfuscation. Install the confirmation and recovery templates from `supabase/templates/`. Disable SMTP link rewriting so the email fragments reach the browser intact.
