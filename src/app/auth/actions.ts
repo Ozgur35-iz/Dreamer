@@ -57,7 +57,7 @@ export async function signIn(
     return signInError;
   }
 
-  redirect("/auth/sign-in");
+  redirect("/dashboard");
 }
 
 export async function signOut(): Promise<AuthFormState> {

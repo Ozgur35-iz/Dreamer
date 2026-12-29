@@ -10,6 +10,22 @@ const enabled = process.env.DREAMER_AUTH_E2E === "1";
 const supabase = "http://127.0.0.1:55421";
 const mailpit = "http://127.0.0.1:55424";
 const app = "http://127.0.0.1:3000";
+const sessionCookieName = `sb-${new URL(supabase).hostname.split(".")[0]}-auth-token`;
+
+test.skip(!enabled, "Requires the local Supabase and Mailpit integration run");
+
+test.beforeAll(() => {
+  if (
+    process.env.NEXT_PUBLIC_SUPABASE_URL !== supabase ||
+    !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.startsWith(
+      "sb_publishable_",
+    )
+  ) {
+    throw new Error(
+      "Use the local Supabase URL and publishable key for these tests.",
+    );
+  }
+});
 
 async function openMailLink(
   page: Page,
@@ -78,32 +94,62 @@ async function enterResetPassword(page: Page, password: string) {
   await page.getByRole("button", { name: "Set new password" }).click();
 }
 
+function rejectedSessionCookie(expiresIn: number) {
+  const expiresAt = Math.floor(Date.now() / 1000) + expiresIn;
+  const subject = randomUUID();
+  const header = Buffer.from(
+    JSON.stringify({ alg: "HS256", typ: "JWT" }),
+  ).toString("base64url");
+  const claims = Buffer.from(
+    JSON.stringify({ sub: subject, exp: expiresAt }),
+  ).toString("base64url");
+  const session = {
+    access_token: `${header}.${claims}.aW52YWxpZC1zaWduYXR1cmU`,
+    refresh_token: randomUUID(),
+    expires_at: expiresAt,
+    user: { id: subject },
+  };
+
+  return `base64-${Buffer.from(JSON.stringify(session)).toString("base64url")}`;
+}
+
+for (const [label, cookieValue] of [
+  ["a malformed session cookie", () => "malformed-session-cookie"],
+  ["a session with an invalid signature", () => rejectedSessionCookie(3_600)],
+  [
+    "an expired session with an invalid refresh token",
+    () => rejectedSessionCookie(-60),
+  ],
+] as const) {
+  test(`the dashboard rejects ${label}`, async ({ context, page }) => {
+    await context.addCookies([
+      { name: sessionCookieName, value: cookieValue(), url: app },
+    ]);
+
+    await page.goto("/dashboard");
+
+    await expect(page).toHaveURL("/auth/sign-in");
+    await expect(
+      page.getByRole("heading", { name: "Sign in", exact: true }),
+    ).toBeVisible();
+  });
+}
+
 test("uses local Auth and Mailpit for email confirmation and password recovery", async ({
   page,
   request,
   context,
 }) => {
-  test.skip(
-    !enabled,
-    "Requires the local Supabase and Mailpit integration run",
-  );
   test.setTimeout(90_000);
-
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (
-    process.env.NEXT_PUBLIC_SUPABASE_URL !== supabase ||
-    !key?.startsWith("sb_publishable_")
-  ) {
-    throw new Error(
-      "Use the local Supabase URL and publishable key for this test.",
-    );
-  }
 
   const email = `dreamer-auth-${randomUUID()}@example.com`;
   const unknownEmail = `dreamer-auth-${randomUUID()}@example.com`;
   const originalPassword = randomUUID();
   const replacementPassword = randomUUID();
-  const authHeaders = { apikey: key, "x-supabase-api-version": "2024-01-01" };
+  const authHeaders = {
+    apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    "x-supabase-api-version": "2024-01-01",
+  };
   const main = page.getByRole("main");
   const formError = main.getByRole("alert");
   const formStatus = main.getByRole("status");
@@ -179,10 +225,28 @@ test("uses local Auth and Mailpit for email confirmation and password recovery",
   await expect(formError).toHaveText(signInError);
   await enterCredentials(page, email, originalPassword);
   await page.getByRole("button", { name: "Sign in" }).click();
+  const dashboardHeading = page.getByRole("heading", {
+    name: "Dashboard",
+    exact: true,
+  });
+  await expect(page).toHaveURL("/dashboard");
+  await expect(dashboardHeading).toBeVisible();
+
+  await page.reload();
+  await expect(dashboardHeading).toBeVisible();
+  await page.getByRole("link", { name: "Dreamer", exact: true }).click();
+  await expect(page).toHaveURL("/");
+  await page.getByRole("link", { name: "Sign in", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "You’re signed in" }),
   ).toBeVisible();
+
+  await page.goto("/dashboard");
+  await expect(dashboardHeading).toBeVisible();
   await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL("/auth/sign-in");
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL("/auth/sign-in");
   await expect(
     page.getByRole("heading", { name: "Sign in", exact: true }),
   ).toBeVisible();
@@ -229,9 +293,8 @@ test("uses local Auth and Mailpit for email confirmation and password recovery",
   await expect(formError).toHaveText(signInError);
   await enterCredentials(page, email, replacementPassword);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(
-    page.getByRole("heading", { name: "You’re signed in" }),
-  ).toBeVisible();
+  await expect(page).toHaveURL("/dashboard");
+  await expect(dashboardHeading).toBeVisible();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(
     page.getByRole("heading", { name: "Sign in", exact: true }),

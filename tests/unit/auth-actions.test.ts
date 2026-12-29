@@ -111,7 +111,7 @@ test("sign-in masks Auth errors and normal sign-out uses local scope", async () 
   }
 
   auth.signInWithPassword.mockResolvedValueOnce(session);
-  await expect(signIn({}, data)).rejects.toThrow("Redirect to /auth/sign-in");
+  await expect(signIn({}, data)).rejects.toThrow("Redirect to /dashboard");
   await expect(signOut()).rejects.toThrow("Redirect to /auth/sign-in");
   expect(auth.signOut).toHaveBeenCalledWith({ scope: "local" });
   expect(sdk.temporary).not.toHaveBeenCalled();
